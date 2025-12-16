@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Exercise Tracker</string>
+    <string name="hello_message">Hello from Termux!</string>
+    <string name="add_exercise">Add Exercise</string>
+    <string name="add_exercise_title">Add Custom Exercise</string>
+    <string name="exercise_name_hint">Exercise Name</string>
+    <string name="cancel">Cancel</string>
+    <string name="add">Add</string>
+
+    <!-- Navigation -->
+    <string name="dashboard">Dashboard</string>
+    <string name="history">History</string>
+    <string name="stats">Stats</string>
+    <string name="start_workout">Start Workout</string>
+
+    <!-- Dashboard -->
+    <string name="today_summary">Today\'s Summary</string>
+    <string name="total_reps">Total Reps</string>
+    <string name="duration">Duration</string>
+    <string name="sessions">Sessions</string>
+    <string name="recent_sessions">Recent Sessions</string>
+    <string name="no_sessions_today">No workout sessions yet. Tap + to start!</string>
+
+    <!-- Active Session -->
+    <string name="active_session">Active Session</string>
+    <string name="finish_workout">Finish Workout</string>
+    <string name="cancel_workout">Cancel Workout</string>
+    <string name="add_exercise_to_session">Add Exercise</string>
+    <string name="remove_exercise">Remove</string>
+    <string name="no_exercises_in_session">No exercises added yet</string>
+
+    <!-- History -->
+    <string name="no_history">No workout history yet</string>
+    <string name="delete_session">Delete Session</string>
+    <string name="session_details">Session Details</string>
+
+    <!-- Stats -->
+    <string name="weekly_reps">Weekly Reps</string>
+    <string name="weekly_duration">Weekly Duration</string>
+    <string name="week_total">Week Total</string>
+    <string name="average_per_day">Avg/Day</string>
+    <string name="average_per_session">Avg/Session</string>
+
+    <!-- Common -->
+    <string name="close">Close</string>
+    <string name="delete">Delete</string>
+    <string name="ok">OK</string>
+</resources>
