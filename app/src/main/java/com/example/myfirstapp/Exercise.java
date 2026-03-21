@@ -1,8 +1,13 @@
 package com.example.myfirstapp;
 
+import androidx.annotation.NonNull;
+import androidx.room.Entity;
+import androidx.room.PrimaryKey;
+
 import org.json.JSONException;
 import org.json.JSONObject;
 
+@Entity(tableName = "exercises")
 public class Exercise {
 
     public enum Type {
@@ -10,17 +15,19 @@ public class Exercise {
         TIME   // Time-based (plank, etc.)
     }
 
+    @PrimaryKey
+    @NonNull
     private String id;
     private String name;
     private boolean isCustom;
     private Type type;
     private int timeIncrementSeconds; // For TIME type: how many seconds per increment
 
-    public Exercise(String id, String name, boolean isCustom) {
+    public Exercise(@NonNull String id, String name, boolean isCustom) {
         this(id, name, isCustom, Type.REPS, 1);
     }
 
-    public Exercise(String id, String name, boolean isCustom, Type type, int timeIncrementSeconds) {
+    public Exercise(@NonNull String id, String name, boolean isCustom, Type type, int timeIncrementSeconds) {
         this.id = id;
         this.name = name;
         this.isCustom = isCustom;
@@ -28,6 +35,7 @@ public class Exercise {
         this.timeIncrementSeconds = timeIncrementSeconds;
     }
 
+    @NonNull
     public String getId() {
         return id;
     }
@@ -40,7 +48,7 @@ public class Exercise {
         return isCustom;
     }
 
-    public void setId(String id) {
+    public void setId(@NonNull String id) {
         this.id = id;
     }
 

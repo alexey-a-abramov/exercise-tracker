@@ -7,6 +7,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.ImageView;
 import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
@@ -57,6 +58,7 @@ public class ExerciseAdapter extends RecyclerView.Adapter<ExerciseAdapter.ViewHo
     }
 
     public static class ViewHolder extends RecyclerView.ViewHolder implements View.OnClickListener {
+        ImageView exerciseIcon;
         TextView exerciseNameText;
         Button decrementButton;
         EditText countEditText;
@@ -74,6 +76,7 @@ public class ExerciseAdapter extends RecyclerView.Adapter<ExerciseAdapter.ViewHo
             this.listener = listener;
             this.isUpdatingProgrammatically = false;
 
+            exerciseIcon = itemView.findViewById(R.id.exerciseIcon);
             exerciseNameText = itemView.findViewById(R.id.exerciseNameText);
             decrementButton = itemView.findViewById(R.id.decrementButton);
             countEditText = itemView.findViewById(R.id.countEditText);
@@ -104,6 +107,10 @@ public class ExerciseAdapter extends RecyclerView.Adapter<ExerciseAdapter.ViewHo
                 String exerciseName = exercise.getName();
                 if (exerciseName != null && exerciseNameText != null) {
                     exerciseNameText.setText(exerciseName);
+                }
+
+                if (exerciseIcon != null) {
+                    com.example.myfirstapp.util.ExerciseAnimationHelper.applyAnimation(exerciseIcon, currentExerciseId);
                 }
 
                 if (countEditText != null) {

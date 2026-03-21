@@ -3,6 +3,7 @@ package com.example.myfirstapp.ui.session;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.ImageView;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
@@ -85,6 +86,7 @@ public class SessionExerciseAdapter extends RecyclerView.Adapter<SessionExercise
     }
 
     class ViewHolder extends RecyclerView.ViewHolder {
+        ImageView ivExerciseIcon;
         TextView tvExerciseName;
         TextView tvCount;
         MaterialButton btnIncrement;
@@ -93,6 +95,7 @@ public class SessionExerciseAdapter extends RecyclerView.Adapter<SessionExercise
 
         ViewHolder(View itemView) {
             super(itemView);
+            ivExerciseIcon = itemView.findViewById(R.id.ivExerciseIcon);
             tvExerciseName = itemView.findViewById(R.id.tvExerciseName);
             tvCount = itemView.findViewById(R.id.tvCount);
             btnIncrement = itemView.findViewById(R.id.btnIncrement);
@@ -102,6 +105,10 @@ public class SessionExerciseAdapter extends RecyclerView.Adapter<SessionExercise
 
         void bind(WorkoutEntry entry, int position) {
             tvExerciseName.setText(entry.getExerciseName());
+
+            if (ivExerciseIcon != null) {
+                com.example.myfirstapp.util.ExerciseAnimationHelper.applyAnimation(ivExerciseIcon, entry.getExerciseId());
+            }
 
             // Format count based on exercise type
             Exercise exercise = exerciseMap.get(entry.getExerciseId());

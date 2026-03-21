@@ -1,5 +1,12 @@
 package com.example.myfirstapp.model;
 
+import androidx.annotation.NonNull;
+import androidx.room.Entity;
+import androidx.room.PrimaryKey;
+import androidx.room.TypeConverters;
+
+import com.example.myfirstapp.data.local.Converters;
+
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -11,7 +18,11 @@ import java.util.UUID;
 /**
  * Represents a workout session with start/end time and list of exercises
  */
+@Entity(tableName = "workout_sessions")
+@TypeConverters(Converters.class)
 public class WorkoutSession {
+    @PrimaryKey
+    @NonNull
     private String id;
     private long startTimeMillis;
     private long endTimeMillis;  // 0 if in progress
@@ -24,18 +35,19 @@ public class WorkoutSession {
         this.entries = new ArrayList<>();
     }
 
-    public WorkoutSession(String id, long startTimeMillis, long endTimeMillis, List<WorkoutEntry> entries) {
+    public WorkoutSession(@NonNull String id, long startTimeMillis, long endTimeMillis, List<WorkoutEntry> entries) {
         this.id = id;
         this.startTimeMillis = startTimeMillis;
         this.endTimeMillis = endTimeMillis;
         this.entries = entries != null ? entries : new ArrayList<>();
     }
 
+    @NonNull
     public String getId() {
         return id;
     }
 
-    public void setId(String id) {
+    public void setId(@NonNull String id) {
         this.id = id;
     }
 

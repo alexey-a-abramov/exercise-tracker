@@ -1,45 +1,65 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:orientation="horizontal"
-    android:padding="16dp"
-    android:gravity="center_vertical">
+    android:layout_marginHorizontal="16dp"
+    android:layout_marginVertical="8dp"
+    app:cardCornerRadius="12dp"
+    app:cardElevation="2dp">
 
-    <TextView
-        android:id="@+id/exerciseNameText"
-        android:layout_width="0dp"
+    <LinearLayout
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_weight="1"
-        android:textSize="18sp"
-        android:textStyle="bold"
-        android:text="Exercise Name" />
+        android:orientation="horizontal"
+        android:padding="16dp"
+        android:gravity="center_vertical">
 
-    <Button
-        android:id="@+id/decrementButton"
-        android:layout_width="48dp"
-        android:layout_height="48dp"
-        android:text="-"
-        android:textSize="20sp"
-        android:layout_marginStart="8dp" />
+        <ImageView
+            android:id="@+id/exerciseIcon"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:layout_marginEnd="16dp"
+            android:src="@android:drawable/ic_dialog_info"
+            app:tint="?attr/colorPrimary" />
 
-    <EditText
-        android:id="@+id/countEditText"
-        android:layout_width="80dp"
-        android:layout_height="wrap_content"
-        android:inputType="number"
-        android:text="0"
-        android:textAlignment="center"
-        android:textSize="18sp"
-        android:layout_marginStart="8dp"
-        android:maxLength="4" />
+        <TextView
+            android:id="@+id/exerciseNameText"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:textSize="18sp"
+            android:textStyle="bold"
+            android:text="Exercise Name" />
 
-    <Button
-        android:id="@+id/incrementButton"
-        android:layout_width="48dp"
-        android:layout_height="48dp"
-        android:text="+"
-        android:textSize="20sp"
-        android:layout_marginStart="8dp" />
+        <Button
+            android:id="@+id/decrementButton"
+            style="@style/Widget.Material3.Button.TonalButton"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:text="-"
+            android:textSize="20sp"
+            android:padding="0dp" />
 
-</LinearLayout>
+        <EditText
+            android:id="@+id/countEditText"
+            android:layout_width="60dp"
+            android:layout_height="wrap_content"
+            android:inputType="number"
+            android:text="0"
+            android:textAlignment="center"
+            android:textSize="18sp"
+            android:background="@android:color/transparent"
+            android:maxLength="4" />
+
+        <Button
+            android:id="@+id/incrementButton"
+            style="@style/Widget.Material3.Button.TonalButton"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:text="+"
+            android:textSize="20sp"
+            android:padding="0dp" />
+
+    </LinearLayout>
+</com.google.android.material.card.MaterialCardView>

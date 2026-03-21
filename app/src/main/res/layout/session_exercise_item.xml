@@ -15,6 +15,14 @@
         android:padding="12dp"
         android:gravity="center_vertical">
 
+        <ImageView
+            android:id="@+id/ivExerciseIcon"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:layout_marginEnd="12dp"
+            android:src="@android:drawable/ic_dialog_info"
+            app:tint="?attr/colorPrimary" />
+
         <!-- Exercise Name and Count -->
         <LinearLayout
             android:layout_width="0dp"

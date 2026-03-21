@@ -2,114 +2,55 @@ package com.example.myfirstapp.data.local;
 
 import com.example.myfirstapp.model.WorkoutSession;
 
-import org.json.JSONArray;
 import org.json.JSONException;
-import org.json.JSONObject;
 
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
+import java.util.concurrent.Executor;
+import java.util.concurrent.Executors;
 
 /**
  * Data source for WorkoutSession CRUD operations
- * Uses PreferencesManager for persistence
+ * Uses Room Database for persistence and PreferencesManager for active session state
  */
 public class SessionDataSource {
 
-    private static final String KEY_SESSIONS_LIST = "sessions_list";
-    private static final String KEY_SESSION_PREFIX = "session_";
     private static final String KEY_ACTIVE_SESSION_ID = "active_session_id";
 
+    private final WorkoutSessionDao workoutSessionDao;
     private final PreferencesManager prefs;
+    private final Executor executor = Executors.newSingleThreadExecutor();
 
-    public SessionDataSource(PreferencesManager prefs) {
+    public SessionDataSource(WorkoutSessionDao workoutSessionDao, PreferencesManager prefs) {
+        this.workoutSessionDao = workoutSessionDao;
         this.prefs = prefs;
     }
 
     /**
      * Save a workout session
-     * Adds to sessions list if new, updates if existing
      */
-    public void saveSession(WorkoutSession session) throws JSONException {
+    public void saveSession(WorkoutSession session) {
         if (session == null || session.getId() == null) {
             throw new IllegalArgumentException("Session and session ID cannot be null");
         }
-
-        // Save session JSON
-        String key = KEY_SESSION_PREFIX + session.getId();
-        JSONObject json = session.toJSON();
-        prefs.putString(key, json.toString());
-
-        // Add to sessions list if not already present
-        Set<String> sessionIds = getSessionIds();
-        if (!sessionIds.contains(session.getId())) {
-            sessionIds.add(session.getId());
-            saveSessionIds(sessionIds);
-        }
+        executor.execute(() -> workoutSessionDao.insert(session));
     }
 
     /**
      * Get a session by ID
      */
-    public WorkoutSession getSession(String sessionId) throws JSONException {
+    public WorkoutSession getSession(String sessionId) {
         if (sessionId == null) {
             return null;
         }
-
-        String key = KEY_SESSION_PREFIX + sessionId;
-        String json = prefs.getString(key, null);
-
-        if (json == null) {
-            return null;
-        }
-
-        return WorkoutSession.fromJSON(new JSONObject(json));
-    }
-
-    /**
-     * Get all session IDs
-     */
-    public Set<String> getSessionIds() {
-        String json = prefs.getString(KEY_SESSIONS_LIST, null);
-
-        if (json == null) {
-            return new HashSet<>();
-        }
-
-        try {
-            JSONArray array = new JSONArray(json);
-            Set<String> ids = new HashSet<>();
-            for (int i = 0; i < array.length(); i++) {
-                ids.add(array.getString(i));
-            }
-            return ids;
-        } catch (JSONException e) {
-            e.printStackTrace();
-            return new HashSet<>();
-        }
+        return workoutSessionDao.getById(sessionId);
     }
 
     /**
      * Get all sessions
      */
     public List<WorkoutSession> getAllSessions() {
-        List<WorkoutSession> sessions = new ArrayList<>();
-        Set<String> sessionIds = getSessionIds();
-
-        for (String id : sessionIds) {
-            try {
-                WorkoutSession session = getSession(id);
-                if (session != null) {
-                    sessions.add(session);
-                }
-            } catch (JSONException e) {
-                e.printStackTrace();
-                // Skip corrupted sessions
-            }
-        }
-
-        return sessions;
+        return workoutSessionDao.getAll();
     }
 
     /**
@@ -120,20 +61,14 @@ public class SessionDataSource {
             return;
         }
 
-        // Remove session data
-        String key = KEY_SESSION_PREFIX + sessionId;
-        prefs.remove(key);
-
-        // Remove from sessions list
-        Set<String> sessionIds = getSessionIds();
-        if (sessionIds.remove(sessionId)) {
-            saveSessionIds(sessionIds);
-        }
-
-        // Clear active session if this was it
-        if (sessionId.equals(getActiveSessionId())) {
-            clearActiveSession();
-        }
+        executor.execute(() -> {
+            workoutSessionDao.deleteById(sessionId);
+            
+            // Clear active session if this was it
+            if (sessionId.equals(getActiveSessionId())) {
+                clearActiveSession();
+            }
+        });
     }
 
     /**
@@ -146,7 +81,7 @@ public class SessionDataSource {
     /**
      * Get active session
      */
-    public WorkoutSession getActiveSession() throws JSONException {
+    public WorkoutSession getActiveSession() {
         String activeId = getActiveSessionId();
         if (activeId == null) {
             return null;
@@ -180,47 +115,9 @@ public class SessionDataSource {
     }
 
     /**
-     * Save session IDs list
-     */
-    private void saveSessionIds(Set<String> sessionIds) {
-        try {
-            JSONArray array = new JSONArray();
-            for (String id : sessionIds) {
-                array.put(id);
-            }
-            prefs.putString(KEY_SESSIONS_LIST, array.toString());
-        } catch (Exception e) {
-            e.printStackTrace();
-        }
-    }
-
-    /**
      * Get sessions within a time range
      */
     public List<WorkoutSession> getSessionsInRange(long startMillis, long endMillis) {
-        List<WorkoutSession> allSessions = getAllSessions();
-        List<WorkoutSession> filtered = new ArrayList<>();
-
-        for (WorkoutSession session : allSessions) {
-            long sessionTime = session.getStartTimeMillis();
-            if (sessionTime >= startMillis && sessionTime <= endMillis) {
-                filtered.add(session);
-            }
-        }
-
-        return filtered;
-    }
-
-    /**
-     * Clear all sessions (use with caution)
-     */
-    public void clearAllSessions() {
-        Set<String> sessionIds = getSessionIds();
-        for (String id : sessionIds) {
-            String key = KEY_SESSION_PREFIX + id;
-            prefs.remove(key);
-        }
-        prefs.remove(KEY_SESSIONS_LIST);
-        clearActiveSession();
+        return workoutSessionDao.getInRange(startMillis, endMillis);
     }
 }

@@ -1,15 +1,16 @@
 package com.example.myfirstapp.data.repository;
 
+import androidx.lifecycle.LiveData;
+
 import com.example.myfirstapp.Exercise;
+import com.example.myfirstapp.data.local.ExerciseDao;
 import com.example.myfirstapp.data.local.PreferencesManager;
 import com.example.myfirstapp.util.DateUtils;
 
-import org.json.JSONArray;
-import org.json.JSONException;
-import org.json.JSONObject;
-
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.Executor;
+import java.util.concurrent.Executors;
 
 /**
  * Repository for Exercise management
@@ -17,12 +18,15 @@ import java.util.List;
  */
 public class ExerciseRepository {
 
-    private static final String KEY_EXERCISES = "exercises_list";
+    private static final String KEY_EXERCISES_INITIALIZED = "exercises_initialized";
     private static final String KEY_COUNT_PREFIX = "count_";
 
+    private final ExerciseDao exerciseDao;
     private final PreferencesManager prefs;
+    private final Executor executor = Executors.newSingleThreadExecutor();
 
-    public ExerciseRepository(PreferencesManager prefs) {
+    public ExerciseRepository(ExerciseDao exerciseDao, PreferencesManager prefs) {
+        this.exerciseDao = exerciseDao;
         this.prefs = prefs;
     }
 
@@ -30,130 +34,56 @@ public class ExerciseRepository {
      * Load all exercises
      */
     public List<Exercise> loadExercises() {
-        List<Exercise> exercises = new ArrayList<>();
+        return exerciseDao.getAll();
+    }
 
-        String exercisesJson = prefs.getString(KEY_EXERCISES, null);
-
-        if (exercisesJson != null && !exercisesJson.isEmpty()) {
-            try {
-                JSONArray jsonArray = new JSONArray(exercisesJson);
-                for (int i = 0; i < jsonArray.length(); i++) {
-                    JSONObject jsonObject = jsonArray.getJSONObject(i);
-                    Exercise exercise = Exercise.fromJSON(jsonObject);
-                    if (exercise != null) {
-                        exercises.add(exercise);
-                    }
-                }
-            } catch (JSONException e) {
-                e.printStackTrace();
-            }
-        }
-
-        return exercises;
+    /**
+     * Load all exercises as LiveData
+     */
+    public LiveData<List<Exercise>> loadExercisesLiveData() {
+        return exerciseDao.getAllLiveData();
     }
 
     /**
      * Save exercises list
      */
     public void saveExercises(List<Exercise> exercises) {
-        if (exercises == null) {
-            return;
-        }
-
-        try {
-            JSONArray jsonArray = new JSONArray();
-
-            for (Exercise exercise : exercises) {
-                if (exercise != null) {
-                    JSONObject jsonObject = exercise.toJSON();
-                    if (jsonObject != null) {
-                        jsonArray.put(jsonObject);
-                    }
-                }
-            }
-
-            prefs.putString(KEY_EXERCISES, jsonArray.toString());
-        } catch (Exception e) {
-            e.printStackTrace();
-        }
+        executor.execute(() -> exerciseDao.insertAll(exercises));
     }
 
     /**
      * Add a new exercise
      */
     public void addExercise(Exercise exercise) {
-        if (exercise == null) {
-            return;
-        }
-
-        List<Exercise> exercises = loadExercises();
-
-        // Check if exercise with this ID already exists
-        for (Exercise e : exercises) {
-            if (e.getId().equals(exercise.getId())) {
-                return; // Already exists
-            }
-        }
-
-        exercises.add(exercise);
-        saveExercises(exercises);
+        executor.execute(() -> exerciseDao.insert(exercise));
     }
 
     /**
      * Update an existing exercise
      */
     public void updateExercise(Exercise exercise) {
-        if (exercise == null) {
-            return;
-        }
-
-        List<Exercise> exercises = loadExercises();
-
-        for (int i = 0; i < exercises.size(); i++) {
-            if (exercises.get(i).getId().equals(exercise.getId())) {
-                exercises.set(i, exercise);
-                saveExercises(exercises);
-                return;
-            }
-        }
+        executor.execute(() -> exerciseDao.update(exercise));
     }
 
     /**
      * Delete an exercise
      */
     public void deleteExercise(String exerciseId) {
-        if (exerciseId == null) {
-            return;
-        }
-
-        List<Exercise> exercises = loadExercises();
-        exercises.removeIf(e -> e.getId().equals(exerciseId));
-        saveExercises(exercises);
+        executor.execute(() -> exerciseDao.deleteById(exerciseId));
     }
 
     /**
      * Get exercise by ID
      */
     public Exercise getExercise(String exerciseId) {
-        if (exerciseId == null) {
-            return null;
-        }
-
-        List<Exercise> exercises = loadExercises();
-        for (Exercise e : exercises) {
-            if (e.getId().equals(exerciseId)) {
-                return e;
-            }
-        }
-
-        return null;
+        return exerciseDao.getById(exerciseId);
     }
 
     /**
      * Check if exercises are initialized
      */
     public boolean hasExercises() {
-        return !loadExercises().isEmpty();
+        return prefs.getBoolean(KEY_EXERCISES_INITIALIZED, false);
     }
 
     /**
@@ -161,13 +91,26 @@ public class ExerciseRepository {
      */
     public void initializeDefaultExercises() {
         List<Exercise> defaultExercises = new ArrayList<>();
+        // Core exercises
         defaultExercises.add(new Exercise("pushups", "Push-ups", false, Exercise.Type.REPS, 1));
         defaultExercises.add(new Exercise("squats", "Squats", false, Exercise.Type.REPS, 1));
         defaultExercises.add(new Exercise("situps", "Sit-ups", false, Exercise.Type.REPS, 1));
-        defaultExercises.add(new Exercise("plank", "Plank", false, Exercise.Type.TIME, 10)); // 10 seconds per increment
+        defaultExercises.add(new Exercise("plank", "Plank", false, Exercise.Type.TIME, 1));
         defaultExercises.add(new Exercise("jumping_jacks", "Jumping Jacks", false, Exercise.Type.REPS, 1));
+        
+        // Additional home bodyweight exercises
+        defaultExercises.add(new Exercise("lunges", "Lunges", false, Exercise.Type.REPS, 1));
+        defaultExercises.add(new Exercise("burpees", "Burpees", false, Exercise.Type.REPS, 1));
+        defaultExercises.add(new Exercise("mountain_climbers", "Mountain Climbers", false, Exercise.Type.REPS, 1));
+        defaultExercises.add(new Exercise("dips", "Tricep Dips", false, Exercise.Type.REPS, 1));
+        defaultExercises.add(new Exercise("wall_sit", "Wall Sit", false, Exercise.Type.TIME, 1));
+        defaultExercises.add(new Exercise("glute_bridge", "Glute Bridge", false, Exercise.Type.REPS, 1));
+        defaultExercises.add(new Exercise("superman", "Superman", false, Exercise.Type.REPS, 1));
 
-        saveExercises(defaultExercises);
+        executor.execute(() -> {
+            exerciseDao.insertAll(defaultExercises);
+            prefs.putBoolean(KEY_EXERCISES_INITIALIZED, true);
+        });
     }
 
     // ========================

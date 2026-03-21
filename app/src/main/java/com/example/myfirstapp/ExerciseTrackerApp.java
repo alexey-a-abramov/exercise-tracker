@@ -24,47 +24,57 @@ public class ExerciseTrackerApp extends Application {
         super.onCreate();
 
         // Set up global exception handler
+        setupUncaughtExceptionHandler();
+
+        // Initialize repositories
+        initializeRepositories();
+
+        // Run data initialization and migration on a single background thread
+        new Thread(() -> {
+            try {
+                // 1. Initialize default exercises if needed
+                if (!exerciseRepository.hasExercises()) {
+                    Log.i(TAG, "No exercises found, initializing defaults");
+                    exerciseRepository.initializeDefaultExercises();
+                    // Small delay to let the executor in ExerciseRepository finish
+                    Thread.sleep(500);
+                }
+
+                // 2. Perform migration from legacy daily counts to session-based storage
+                performMigration();
+            } catch (Exception e) {
+                Log.e(TAG, "Initialization/Migration failed", e);
+            }
+        }).start();
+    }
+
+    private void setupUncaughtExceptionHandler() {
         Thread.setDefaultUncaughtExceptionHandler(new Thread.UncaughtExceptionHandler() {
             @Override
             public void uncaughtException(Thread thread, Throwable throwable) {
                 Log.e(TAG, "Uncaught exception in thread: " + thread.getName(), throwable);
-
                 try {
-                    // Try to show error in a new activity
                     Intent intent = new Intent(getApplicationContext(), ErrorActivity.class);
                     intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
                     intent.putExtra("error_message", throwable.getMessage());
                     intent.putExtra("error_class", throwable.getClass().getName());
-
-                    // Build stack trace
                     StringBuilder stackTrace = new StringBuilder();
                     for (StackTraceElement element : throwable.getStackTrace()) {
                         stackTrace.append(element.toString()).append("\n");
                     }
                     intent.putExtra("stack_trace", stackTrace.toString());
-
                     startActivity(intent);
                 } catch (Exception e) {
                     Log.e(TAG, "Failed to launch error activity", e);
                 }
-
-                // Give time for the activity to launch before killing the app
                 try {
                     Thread.sleep(1000);
                 } catch (InterruptedException e) {
                     e.printStackTrace();
                 }
-
-                // Terminate the app
                 System.exit(1);
             }
         });
-
-        // Initialize repositories
-        initializeRepositories();
-
-        // Run data migration if needed
-        performMigration();
     }
 
     /**
@@ -73,16 +83,15 @@ public class ExerciseTrackerApp extends Application {
     private void initializeRepositories() {
         try {
             preferencesManager = new PreferencesManager(this);
-            exerciseRepository = new ExerciseRepository(preferencesManager);
+            
+            // Initialize Room Database
+            com.example.myfirstapp.data.local.AppDatabase db = 
+                com.example.myfirstapp.data.local.AppDatabase.getDatabase(this);
+            
+            exerciseRepository = new ExerciseRepository(db.exerciseDao(), preferencesManager);
 
-            SessionDataSource sessionDataSource = new SessionDataSource(preferencesManager);
+            SessionDataSource sessionDataSource = new SessionDataSource(db.workoutSessionDao(), preferencesManager);
             sessionRepository = new SessionRepository(sessionDataSource);
-
-            // Initialize default exercises if needed
-            if (!exerciseRepository.hasExercises()) {
-                Log.i(TAG, "No exercises found, initializing defaults");
-                exerciseRepository.initializeDefaultExercises();
-            }
 
             Log.i(TAG, "Repositories initialized successfully");
         } catch (Exception e) {
@@ -125,7 +134,9 @@ public class ExerciseTrackerApp extends Application {
      */
     public ExerciseRepository getExerciseRepository() {
         if (exerciseRepository == null) {
-            exerciseRepository = new ExerciseRepository(getPreferencesManager());
+            com.example.myfirstapp.data.local.AppDatabase db = 
+                com.example.myfirstapp.data.local.AppDatabase.getDatabase(this);
+            exerciseRepository = new ExerciseRepository(db.exerciseDao(), getPreferencesManager());
         }
         return exerciseRepository;
     }
@@ -135,7 +146,9 @@ public class ExerciseTrackerApp extends Application {
      */
     public SessionRepository getSessionRepository() {
         if (sessionRepository == null) {
-            SessionDataSource dataSource = new SessionDataSource(getPreferencesManager());
+            com.example.myfirstapp.data.local.AppDatabase db = 
+                com.example.myfirstapp.data.local.AppDatabase.getDatabase(this);
+            SessionDataSource dataSource = new SessionDataSource(db.workoutSessionDao(), getPreferencesManager());
             sessionRepository = new SessionRepository(dataSource);
         }
         return sessionRepository;
